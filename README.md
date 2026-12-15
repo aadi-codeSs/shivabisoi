@@ -2,7 +2,7 @@
 
 A Next.js site for a single host, with three fictional Mumbai events for local development, direct event links, and one-place checkout.
 
-On Vercel, the public homepage can run before PostgreSQL is connected. With no `DATABASE_URL`, it shows the new-dates announcement, event URLs return 404, and no checkout is offered. To open registration, connect a migrated PostgreSQL database, import approved events, configure payment and email delivery, and redeploy. A configured database failure is not silently treated as an empty calendar.
+On Vercel, set `SHOW_EVENT_PREVIEWS=true` to display the three sample listings and their read-only event pages before PostgreSQL is connected. Previews never offer checkout or expose private addresses. Without this setting or a database the homepage shows the new-dates announcement. A configured `DATABASE_URL` always takes precedence; database failures never fall back to samples. To open registration, connect a migrated PostgreSQL database, import approved events, configure payment and email delivery, and redeploy.
 
 ## Run the local demo
 

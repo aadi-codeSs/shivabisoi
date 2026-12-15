@@ -4,8 +4,8 @@ import {BookingForm} from '@/components/booking-form'
 import {Masthead} from '@/components/masthead'
 import {Photo} from '@/components/photo'
 import {Policy} from '@/components/policy'
-import {formatEventDay, formatEventTime} from '@/lib/event-format'
-import {getPublicEvent} from '@/lib/events'
+import {formatEventDay, formatEventTime, formatMoney} from '@/lib/event-format'
+import {getPublicEvent, showingEventPreviews} from '@/lib/events'
 import {host} from '@/lib/host'
 
 export const dynamic = 'force-dynamic'
@@ -17,11 +17,13 @@ export async function generateMetadata({params}: PageProps): Promise<Metadata> {
   const event = await getPublicEvent(slug)
   if (!event) return {title: 'Event not found', robots: {index: false, follow: true}}
 
-  const description = `${formatEventDay(event.startAt, event.timeZone)} · ${formatEventTime(event)} · ${event.publicLocation}`
+  const preview = showingEventPreviews()
+  const description = `${preview ? 'Event preview · ' : ''}${formatEventDay(event.startAt, event.timeZone)} · ${formatEventTime(event)} · ${event.publicLocation}`
   const url = `/${event.slug}`
   return {
     title: event.title,
     description,
+    robots: preview ? {index: false, follow: true} : undefined,
     alternates: {canonical: url},
     openGraph: {
       title: event.title,
@@ -56,11 +58,21 @@ export default async function EventPage({params}: PageProps) {
           </div>
           <p className="event-description">{event.description}</p>
           {event.details && <p className="event-details">{event.details}</p>}
-          <BookingForm key={event.id} event={event} />
-          <div className="event-help">
-            <Policy kind="cancellation" />
-            <a href={`mailto:${host.supportEmail}`}>Contact the host</a>
-          </div>
+          {showingEventPreviews() ? (
+            <div className="booking-panel">
+              <p className="event-price">{formatMoney(event.priceMinor, event.currency)} <span>per person · One place</span></p>
+              <p className="preview-note">Event preview · Bookings are not open.</p>
+              <a className="text-link" href="/#events">View upcoming events <span aria-hidden="true">↗</span></a>
+            </div>
+          ) : (
+            <>
+              <BookingForm key={event.id} event={event} />
+              <div className="event-help">
+                <Policy kind="cancellation" />
+                <a href={`mailto:${host.supportEmail}`}>Contact the host</a>
+              </div>
+            </>
+          )}
         </div>
       </main>
     </>

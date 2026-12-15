@@ -1,4 +1,5 @@
 import { query } from "./db";
+import demoEvents from "../fixtures/demo-events.json";
 
 export type EventStatus = "open" | "sold-out" | "closed" | "cancelled" | "past";
 
@@ -30,6 +31,10 @@ export const eventSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Never treat a failure on a configured database as an empty calendar.
 export function hasEventDatabase() {
   return process.env.NODE_ENV !== "production" || Boolean(process.env.DATABASE_URL?.trim());
+}
+
+export function showingEventPreviews() {
+  return !hasEventDatabase() && process.env.SHOW_EVENT_PREVIEWS === "true";
 }
 
 const publicProjection = `
@@ -65,8 +70,39 @@ function publicEvent(row: PublicRow): PublicEvent {
   };
 }
 
+// Explicitly select public fields; fixture files may also contain private addresses.
+function previewEvents(now: Date): PublicEvent[] {
+  if (!showingEventPreviews()) return [];
+  return demoEvents.filter(event => event.published).map(event => publicEvent({
+    id: event.id,
+    slug: event.slug,
+    title: event.title,
+    description: event.description,
+    image: event.image ?? null,
+    imageAlt: event.imageAlt ?? null,
+    startAt: event.startAt,
+    endAt: event.endAt,
+    timeZone: event.timeZone,
+    publicLocation: event.publicLocation,
+    hasPrivateAddress: false,
+    priceMinor: event.priceMinor,
+    currency: event.currency,
+    capacity: event.capacity,
+    salesCutoff: event.salesCutoff,
+    cancelled: event.cancelled,
+    status: event.cancelled ? "cancelled" : Date.parse(event.endAt) <= now.getTime() ? "past" : "closed",
+    priceVersion: "preview",
+    details: event.details ?? null,
+  }));
+}
+
 export async function listUpcoming(now = new Date()): Promise<PublicEvent[]> {
-  if (!hasEventDatabase()) return [];
+  if (!hasEventDatabase()) {
+    return previewEvents(now)
+      .filter(event => !event.cancelled && Date.parse(event.startAt) > now.getTime())
+      .sort((a, b) => a.startAt.localeCompare(b.startAt) || a.id.localeCompare(b.id))
+      .slice(0, 3);
+  }
 
   const { rows } = await query<PublicRow>(`${publicProjection}
     WHERE published AND NOT cancelled AND start_at > $1
@@ -77,7 +113,8 @@ export async function listUpcoming(now = new Date()): Promise<PublicEvent[]> {
 }
 
 export async function getPublicEvent(slug: string, now = new Date()): Promise<PublicEvent | null> {
-  if (!hasEventDatabase() || slug.length > 90 || !eventSlugPattern.test(slug)) return null;
+  if (slug.length > 90 || !eventSlugPattern.test(slug)) return null;
+  if (!hasEventDatabase()) return previewEvents(now).find(event => event.slug === slug) ?? null;
 
   const { rows: [row] } = await query<PublicRow>(`${publicProjection} WHERE published AND slug = $2`, [now, slug]);
   return row ? publicEvent(row) : null;

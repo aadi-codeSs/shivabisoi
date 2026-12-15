@@ -13,9 +13,28 @@ import demoEvents from '../fixtures/demo-events.json';
 test('production without PostgreSQL serves an empty calendar and no fictional event pages', async () => {
   const originalEnv = process.env;
   try {
-    process.env = { ...originalEnv, NODE_ENV: 'production', DATABASE_URL: '' };
+    process.env = { ...originalEnv, NODE_ENV: 'production', DATABASE_URL: '', SHOW_EVENT_PREVIEWS: '' };
     expect(await listUpcoming()).toEqual([]);
     expect(await getPublicEvent(demoEvents[0].slug)).toBeNull();
+  } finally {
+    process.env = originalEnv;
+  }
+});
+
+test('opt-in previews list only public event details without creating a booking', async () => {
+  const originalEnv = process.env;
+  try {
+    process.env = { ...originalEnv, NODE_ENV: 'production', DATABASE_URL: '', SHOW_EVENT_PREVIEWS: 'true' };
+    const now = new Date('2027-01-01T00:00:00Z');
+    const previews = await listUpcoming(now);
+    expect(previews.map(event => event.slug)).toEqual(demoEvents.map(event => event.slug));
+    for (const event of previews) {
+      expect(await getPublicEvent(event.slug, now)).toEqual(event);
+      expect(event.status).toBe('closed');
+      expect(event).not.toHaveProperty('privateAddress');
+    }
+    expect(await getPublicEvent('not-a-preview', now)).toBeNull();
+    expect(await listUpcoming(new Date('2027-04-01T00:00:00Z'))).toEqual([]);
   } finally {
     process.env = originalEnv;
   }

@@ -227,6 +227,9 @@ img { display: block; max-width: 100%; filter: grayscale(1); }
 .characteristic p, .event-card { overflow-wrap: anywhere; }
 .events { padding-block: 72px 120px; }
 .events h2 { font-size: 3.25rem; margin-bottom: 56px; }
+.events h2:has(+ .preview-note) { margin-bottom: 12px; }
+.preview-note { color: var(--muted); }
+.events .preview-note { margin-bottom: 32px; }
 .event-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
 .event-card {
   display: flex;
