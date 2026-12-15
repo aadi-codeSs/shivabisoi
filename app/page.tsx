@@ -4,7 +4,7 @@ import {Photo} from '@/components/photo'
 import {Policy} from '@/components/policy'
 import {MoreBiography} from '@/components/host-bio'
 import {formatEventDay, formatEventTime, formatMoney} from '@/lib/event-format'
-import {hasEventDatabase, listUpcoming, showingEventPreviews} from '@/lib/events'
+import {listUpcoming, showingEventPreviews} from '@/lib/events'
 import {host} from '@/lib/host'
 
 export const dynamic = 'force-dynamic'
@@ -84,15 +84,13 @@ export default async function Home() {
       <footer className="site-footer page-gutters" id="contact" role="contentinfo" tabIndex={-1}>
         <div className="footer-contact">
           <a className="wordmark" href="/" aria-label={`${host.name}, home`}>{host.wordmark}</a>
-          {!host.supportEmail.endsWith('.example') || process.env.NODE_ENV !== 'production' ? (
-            <a href={`mailto:${host.supportEmail}`}>{host.supportEmail}</a>
-          ) : null}
+          <a href={`mailto:${host.supportEmail}`}>{host.supportEmail}</a>
           {host.socials.map(({label, url}) => <a key={label} href={url}>{label}</a>)}
         </div>
         <div className="footer-policies">
           <span>© {new Date().getFullYear()} {host.name}</span>
-          {hasEventDatabase() && <Policy kind="privacy" />}
-          {hasEventDatabase() && <Policy kind="cancellation" />}
+          <Policy kind="privacy" />
+          <Policy kind="cancellation" />
         </div>
       </footer>
     </HomeMotion>

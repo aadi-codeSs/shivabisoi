@@ -4,7 +4,7 @@ import {BookingForm} from '@/components/booking-form'
 import {Masthead} from '@/components/masthead'
 import {Photo} from '@/components/photo'
 import {Policy} from '@/components/policy'
-import {formatEventDay, formatEventTime, formatMoney} from '@/lib/event-format'
+import {formatEventDay, formatEventTime} from '@/lib/event-format'
 import {getPublicEvent, showingEventPreviews} from '@/lib/events'
 import {host} from '@/lib/host'
 
@@ -58,21 +58,11 @@ export default async function EventPage({params}: PageProps) {
           </div>
           <p className="event-description">{event.description}</p>
           {event.details && <p className="event-details">{event.details}</p>}
-          {showingEventPreviews() ? (
-            <div className="booking-panel">
-              <p className="event-price">{formatMoney(event.priceMinor, event.currency)} <span>per person · One place</span></p>
-              <p className="preview-note">Event preview · Bookings are not open.</p>
-              <a className="text-link" href="/#events">View upcoming events <span aria-hidden="true">↗</span></a>
-            </div>
-          ) : (
-            <>
-              <BookingForm key={event.id} event={event} />
-              <div className="event-help">
-                <Policy kind="cancellation" />
-                <a href={`mailto:${host.supportEmail}`}>Contact the host</a>
-              </div>
-            </>
-          )}
+          <BookingForm key={event.id} event={event} preview={showingEventPreviews()} />
+          <div className="event-help">
+            <Policy kind="cancellation" />
+            <a href={`mailto:${host.supportEmail}`}>Contact the host</a>
+          </div>
         </div>
       </main>
     </>

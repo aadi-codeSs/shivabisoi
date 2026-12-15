@@ -173,7 +173,7 @@ function Simulator({order, act, busy}: {order: CheckoutOrder; act: (outcome: Sim
   )
 }
 
-export function BookingForm({event}: {event: PublicEvent}) {
+export function BookingForm({event, preview = false}: {event: PublicEvent; preview?: boolean}) {
   const {slug} = event
   const [guest, setGuest] = useState<Guest>({name: '', email: ''})
   const [price, setPrice] = useState<CheckoutPrice>({version: event.priceVersion, amount: event.priceMinor, currency: event.currency})
@@ -223,12 +223,13 @@ export function BookingForm({event}: {event: PublicEvent}) {
 
   useEffect(() => {
     mounted.current = true
+    if (preview) return
     initialStatus.current ??= refresh()
     void initialStatus.current.then(state => {
       if (!state && mounted.current) setNotice('We couldn’t check your booking status. Please check again before paying.')
     })
     return () => { mounted.current = false }
-  }, [refresh])
+  }, [preview, refresh])
 
   useEffect(() => {
     if (snapshot.state !== 'uncertain') return
@@ -409,7 +410,7 @@ export function BookingForm({event}: {event: PublicEvent}) {
     )
   }
 
-  if (availability !== 'open') return (
+  if (!preview && availability !== 'open') return (
     <section className="booking-panel" aria-live="polite">
       <p className="event-price">{formatMoney(price.amount, price.currency)} <span>per person · One place</span></p>
       <h2>{blockedMessage[availability]}</h2>
@@ -428,17 +429,19 @@ export function BookingForm({event}: {event: PublicEvent}) {
       <form className="booking-form" onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor="guest-name">Name</label>
-          <input id="guest-name" ref={nameInput} name="name" autoComplete="name" required aria-invalid={!!errors.name} aria-describedby={errors.name ? 'name-error' : undefined} value={guest.name} onChange={e => setGuest({...guest, name: e.target.value})} />
+          <input disabled={preview} id="guest-name" ref={nameInput} name="name" autoComplete="name" required aria-invalid={!!errors.name} aria-describedby={errors.name ? 'name-error' : undefined} value={guest.name} onChange={e => setGuest({...guest, name: e.target.value})} />
           {errors.name && <p className="field-error" id="name-error" role="alert">{errors.name}</p>}
         </div>
         <div className="field">
           <label htmlFor="guest-email">Email</label>
-          <input id="guest-email" ref={emailInput} type="email" name="email" autoComplete="email" required aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-error email-help' : 'email-help'} value={guest.email} onChange={e => setGuest({...guest, email: e.target.value})} />
+          <input disabled={preview} id="guest-email" ref={emailInput} type="email" name="email" autoComplete="email" required aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-error email-help' : 'email-help'} value={guest.email} onChange={e => setGuest({...guest, email: e.target.value})} />
           {errors.email && <p className="field-error" id="email-error" role="alert">{errors.email}</p>}
-          <p id="email-help" className="email-help">We&apos;ll email your booking code here.</p>
+          <p id="email-help" className="email-help">{preview
+            ? 'Preview only. No details are saved or payments taken.'
+            : "We'll email your booking code here."}</p>
         </div>
         {(notice || issueForState(snapshot.state)) && <p className="notice" role="status">{notice || issueForState(snapshot.state)}</p>}
-        <button className="pay-button" ref={payButton} type="submit" disabled={!ready || busy || !!simulator}>{busy ? 'Opening payment…' : actionText}</button>
+        <button className="pay-button" ref={payButton} type="submit" disabled={preview || !ready || busy || !!simulator}>{busy ? 'Opening payment…' : actionText}</button>
         {!ready && notice && <button className="text-button" type="button" onClick={checkStatus}>Check status</button>}
       </form>
       {simulator && <Simulator order={simulator} act={simulate} busy={busy} />}
