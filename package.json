@@ -1,0 +1,45 @@
+{
+  "name": "single-host-events",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "tsx scripts/db.ts migrate",
+    "db:seed": "tsx scripts/db.ts seed",
+    "events:validate": "tsx scripts/db.ts validate",
+    "events:import": "tsx scripts/db.ts import",
+    "door:export": "tsx scripts/db.ts export",
+    "bookings:stats": "tsx scripts/db.ts stats",
+    "payments:alerts": "tsx scripts/db.ts alerts",
+    "test": "playwright test",
+    "test:browser": "playwright test tests/browser.spec.ts",
+    "test:booking": "playwright test tests/booking.spec.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.4.0",
+    "@fontsource-variable/manrope": "^5.2.0",
+    "@fontsource/marcellus": "^5.2.0",
+    "@next/env": "^16.0.0",
+    "lenis": "1.3.23",
+    "next": "^16.0.0",
+    "pg": "^8.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "sharp": "^0.34.5",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}
