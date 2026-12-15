@@ -26,6 +26,12 @@ export interface PublicEvent {
 
 export const eventSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// A newly deployed site can serve its introduction before PostgreSQL is connected.
+// Never treat a failure on a configured database as an empty calendar.
+export function hasEventDatabase() {
+  return process.env.NODE_ENV !== "production" || Boolean(process.env.DATABASE_URL?.trim());
+}
+
 const publicProjection = `
   SELECT id, slug, title, description, image, image_alt AS "imageAlt",
          start_at AS "startAt", end_at AS "endAt", time_zone AS "timeZone",
@@ -60,6 +66,8 @@ function publicEvent(row: PublicRow): PublicEvent {
 }
 
 export async function listUpcoming(now = new Date()): Promise<PublicEvent[]> {
+  if (!hasEventDatabase()) return [];
+
   const { rows } = await query<PublicRow>(`${publicProjection}
     WHERE published AND NOT cancelled AND start_at > $1
     ORDER BY start_at, id
@@ -69,7 +77,7 @@ export async function listUpcoming(now = new Date()): Promise<PublicEvent[]> {
 }
 
 export async function getPublicEvent(slug: string, now = new Date()): Promise<PublicEvent | null> {
-  if (slug.length > 90 || !eventSlugPattern.test(slug)) return null;
+  if (!hasEventDatabase() || slug.length > 90 || !eventSlugPattern.test(slug)) return null;
 
   const { rows: [row] } = await query<PublicRow>(`${publicProjection} WHERE published AND slug = $2`, [now, slug]);
   return row ? publicEvent(row) : null;

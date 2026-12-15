@@ -5,7 +5,9 @@ import '@fontsource-variable/manrope'
 import 'lenis/dist/lenis.css'
 import './globals.css'
 
-const siteUrl = process.env.SITE_URL || process.env.APP_URL || 'http://localhost:3000'
+const deploymentHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
+const siteUrl = process.env.SITE_URL || process.env.APP_URL ||
+  (deploymentHost ? `https://${deploymentHost}` : 'http://localhost:3000')
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

@@ -4,11 +4,22 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { closeDatabase, db } from '../lib/db';
-import { listUpcoming } from '../lib/events';
+import { getPublicEvent, listUpcoming } from '../lib/events';
 import { getCurrent, simulateEvent, startCheckout } from '../lib/payments/service';
 import { importEvents, parseEvents } from '../scripts/events';
 import { migrateDatabase } from '../scripts/migrate';
 import demoEvents from '../fixtures/demo-events.json';
+
+test('production without PostgreSQL serves an empty calendar and no fictional event pages', async () => {
+  const originalEnv = process.env;
+  try {
+    process.env = { ...originalEnv, NODE_ENV: 'production', DATABASE_URL: '' };
+    expect(await listUpcoming()).toEqual([]);
+    expect(await getPublicEvent(demoEvents[0].slug)).toBeNull();
+  } finally {
+    process.env = originalEnv;
+  }
+});
 
 test('expired final seat can resell; late capture enters review and CSV excludes refunds', async () => {
   const local = path.resolve('.local');

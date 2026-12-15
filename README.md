@@ -1,6 +1,8 @@
 # Shiva. · Single-host events
 
-A Next.js site for a single host, with three fictional Mumbai events, direct event links, and one-place checkout. This workspace is not deployed. Demo dates, copy, policies, addresses, and photographs are not approved launch material.
+A Next.js site for a single host, with three fictional Mumbai events for local development, direct event links, and one-place checkout.
+
+On Vercel, the public homepage can run before PostgreSQL is connected. With no `DATABASE_URL`, it shows the new-dates announcement, event URLs return 404, and no checkout is offered. To open registration, connect a migrated PostgreSQL database, import approved events, configure payment and email delivery, and redeploy. A configured database failure is not silently treated as an empty calendar.
 
 ## Run the local demo
 
@@ -15,7 +17,7 @@ npm run dev
 
 Open [the homepage](http://127.0.0.1:3000) or [The Listening Room](http://127.0.0.1:3000/the-listening-room). Submit a name and test email, then choose **Simulate payment**, **Simulate failure**, **Simulate delayed payment**, or **Cancel checkout** in the clearly labeled local checkout. In the simulator, “sent” means simulated delivery, not an email in an inbox. Set `SIMULATOR_EMAIL_MODE=fail` in a local environment file and restart to see the confirmed-but-email-delayed state.
 
-Local commands use embedded PostgreSQL (PGlite) in `.local/postgres` unless a `DATABASE_URL` is supplied. **Stop the local dev server before running database commands against the same embedded store.** Use a real PostgreSQL database when the app and CLI must connect concurrently. The production runtime requires PostgreSQL and rejects the simulator. Demo records are loaded only by an explicit seed; production import refuses demo IDs. If the three demo dates have passed, update the dates in the local fixture and re-seed instead of serving fake upcoming slots.
+Local commands use embedded PostgreSQL (PGlite) in `.local/postgres` unless a `DATABASE_URL` is supplied. **Stop the local dev server before running database commands against the same embedded store.** Use a real PostgreSQL database when the app and CLI must connect concurrently. Production bookings require PostgreSQL and reject the simulator. Demo records are loaded only by an explicit seed; production import refuses demo IDs. If the three demo dates have passed, update the dates in the local fixture and re-seed instead of serving fake upcoming slots.
 
 ## Replace content and publish an event
 
