@@ -5,7 +5,7 @@ import {Masthead} from '@/components/masthead'
 import {Photo} from '@/components/photo'
 import {Policy} from '@/components/policy'
 import {formatEventDay, formatEventTime} from '@/lib/event-format'
-import {getPublicEvent, showingEventPreviews} from '@/lib/events'
+import {getPublicEvent} from '@/lib/events'
 import {host} from '@/lib/host'
 
 export const dynamic = 'force-dynamic'
@@ -17,7 +17,7 @@ export async function generateMetadata({params}: PageProps): Promise<Metadata> {
   const event = await getPublicEvent(slug)
   if (!event) return {title: 'Event not found', robots: {index: false, follow: true}}
 
-  const preview = showingEventPreviews()
+  const preview = event.priceVersion === 'preview'
   const description = `${preview ? 'Event preview · ' : ''}${formatEventDay(event.startAt, event.timeZone)} · ${formatEventTime(event)} · ${event.publicLocation}`
   const url = `/${event.slug}`
   return {
@@ -58,7 +58,7 @@ export default async function EventPage({params}: PageProps) {
           </div>
           <p className="event-description">{event.description}</p>
           {event.details && <p className="event-details">{event.details}</p>}
-          <BookingForm key={event.id} event={event} preview={showingEventPreviews()} />
+          <BookingForm key={event.id} event={event} preview={event.priceVersion === 'preview'} />
           <div className="event-help">
             <Policy kind="cancellation" />
             <a href={`mailto:${host.supportEmail}`}>Contact the host</a>

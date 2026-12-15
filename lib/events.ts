@@ -33,8 +33,14 @@ export function hasEventDatabase() {
   return process.env.NODE_ENV !== "production" || Boolean(process.env.DATABASE_URL?.trim());
 }
 
-export function showingEventPreviews() {
-  return !hasEventDatabase() && process.env.SHOW_EVENT_PREVIEWS === "true";
+async function usePreviewCatalog() {
+  if (process.env.SHOW_EVENT_PREVIEWS !== "true") return false;
+  if (!hasEventDatabase()) return true;
+  // Retire previews permanently once the first event has been published.
+  const { rows } = await query<{ published: boolean }>(
+    "SELECT EXISTS (SELECT 1 FROM events WHERE first_published_at IS NOT NULL) AS published"
+  );
+  return !rows[0].published;
 }
 
 const publicProjection = `
@@ -72,7 +78,6 @@ function publicEvent(row: PublicRow): PublicEvent {
 
 // Explicitly select public fields; fixture files may also contain private addresses.
 function previewEvents(now: Date): PublicEvent[] {
-  if (!showingEventPreviews()) return [];
   return demoEvents.filter(event => event.published).map(event => publicEvent({
     id: event.id,
     slug: event.slug,
@@ -97,13 +102,14 @@ function previewEvents(now: Date): PublicEvent[] {
 }
 
 export async function listUpcoming(now = new Date()): Promise<PublicEvent[]> {
-  if (!hasEventDatabase()) {
+  if (await usePreviewCatalog()) {
     return previewEvents(now)
       .filter(event => !event.cancelled && Date.parse(event.startAt) > now.getTime())
       .sort((a, b) => a.startAt.localeCompare(b.startAt) || a.id.localeCompare(b.id))
       .slice(0, 3);
   }
 
+  if (!hasEventDatabase()) return [];
   const { rows } = await query<PublicRow>(`${publicProjection}
     WHERE published AND NOT cancelled AND start_at > $1
     ORDER BY start_at, id
@@ -114,7 +120,8 @@ export async function listUpcoming(now = new Date()): Promise<PublicEvent[]> {
 
 export async function getPublicEvent(slug: string, now = new Date()): Promise<PublicEvent | null> {
   if (slug.length > 90 || !eventSlugPattern.test(slug)) return null;
-  if (!hasEventDatabase()) return previewEvents(now).find(event => event.slug === slug) ?? null;
+  if (await usePreviewCatalog()) return previewEvents(now).find(event => event.slug === slug) ?? null;
+  if (!hasEventDatabase()) return null;
 
   const { rows: [row] } = await query<PublicRow>(`${publicProjection} WHERE published AND slug = $2`, [now, slug]);
   return row ? publicEvent(row) : null;

@@ -2,7 +2,9 @@
 
 A Next.js site for a single host, with three fictional Mumbai events for local development, direct event links, and one-place checkout.
 
-On Vercel, set `SHOW_EVENT_PREVIEWS=true` to display the three sample listings and their read-only event pages before PostgreSQL is connected. Previews never offer checkout or expose private addresses. Without this setting or a database the homepage shows the new-dates announcement. A configured `DATABASE_URL` always takes precedence; database failures never fall back to samples. To open registration, connect a migrated PostgreSQL database, import approved events, configure payment and email delivery, and redeploy.
+Vercel production uses Supabase PostgreSQL in Mumbai via the transaction pooler (port 6543). The server uses a restricted application login in `DATABASE_URL` and verifies TLS using the PEM certificate in `DATABASE_SSL_CA`. Keep both server-side. Use a separate table-owner connection for migrations and imports. Local development still uses PGlite by default.
+
+With `SHOW_EVENT_PREVIEWS=true`, the public site shows read-only sample events until the first event is published. Database failures never fall back to samples. Configure payment and email delivery before publishing approved events. No sample bookings are copied into Supabase.
 
 ## Run the local demo
 

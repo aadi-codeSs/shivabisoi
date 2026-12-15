@@ -32,7 +32,12 @@ function pgExecutor(client: Pool | PoolClient): Executor {
 }
 
 function openPostgres(connectionString: string): Database {
-  const pool = new Pool({ connectionString, max: 8 });
+  const ca = process.env.DATABASE_SSL_CA?.trim();
+  const pool = new Pool({
+    connectionString,
+    ssl: ca ? { ca, rejectUnauthorized: true } : undefined,
+    max: 8,
+  });
   return {
     ...pgExecutor(pool),
     async transaction(work) {

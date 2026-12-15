@@ -4,7 +4,7 @@ import {Photo} from '@/components/photo'
 import {Policy} from '@/components/policy'
 import {MoreBiography} from '@/components/host-bio'
 import {formatEventDay, formatEventTime, formatMoney} from '@/lib/event-format'
-import {listUpcoming, showingEventPreviews} from '@/lib/events'
+import {listUpcoming} from '@/lib/events'
 import {host} from '@/lib/host'
 
 export const dynamic = 'force-dynamic'
@@ -58,7 +58,7 @@ export default async function Home() {
 
       <section className="events page-gutters" id="events" tabIndex={-1} aria-labelledby="events-heading">
         <h2 id="events-heading">Upcoming events</h2>
-        {showingEventPreviews() && events.length > 0 && (
+        {events[0]?.priceVersion === 'preview' && (
           <p className="preview-note">Sample events · Bookings are not open.</p>
         )}
         {events.length ? (
