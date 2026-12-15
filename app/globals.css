@@ -407,7 +407,7 @@ img { display: block; max-width: 100%; filter: grayscale(1); }
 
 @media (min-width: 1680px) {
   :root { --editorial-size: 2rem; }
-  .home { font-size: 1.125rem; }
+  .home, .related-events { font-size: 1.125rem; }
   .photo-crop { max-height: 420px; }
   .collage-3 { left: calc(50% - 700px); width: 420px; }
 }
@@ -496,6 +496,18 @@ img { display: block; max-width: 100%; filter: grayscale(1); }
   :root { --gutter: 16px; }
 }
 
+/* Reuse the homepage cards below the complete event and booking block. */
+.event-page .related-events {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px solid var(--rule);
+  margin-top: clamp(48px, 6vw, 96px);
+  padding-block: clamp(32px, 4vw, 64px) 16px;
+}
+.related-events h2 { font-size: clamp(2rem, 3.25vw, 2.625rem); margin-bottom: 32px; text-wrap: balance; }
+@media (min-width: 651px) {
+  .related-events .event-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .opening h1 > span > span {
     animation: line-lift 900ms cubic-bezier(.22, 1, .36, 1) backwards;

@@ -1,5 +1,5 @@
 import { lockImports, transaction } from "../lib/db";
-import { eventSlugPattern } from "../lib/events";
+import { eventSlugPattern } from "../lib/content";
 
 interface EventInput {
   id: string;

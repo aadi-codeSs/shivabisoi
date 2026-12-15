@@ -1,5 +1,7 @@
+import { eventSlugPattern } from "./content";
 import { query } from "./db";
-import demoEvents from "../fixtures/demo-events.json";
+import { catalog } from "./host";
+import { ACTIVE_STATES } from "./payments/store";
 
 export type EventStatus = "open" | "sold-out" | "closed" | "cancelled" | "past";
 
@@ -25,8 +27,6 @@ export interface PublicEvent {
   details: string | null;
 }
 
-export const eventSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
 // A newly deployed site can serve its introduction before PostgreSQL is connected.
 // Never treat a failure on a configured database as an empty calendar.
 export function hasEventDatabase() {
@@ -43,12 +43,15 @@ async function usePreviewCatalog() {
   return !rows[0].published;
 }
 
-const publicProjection = `
-  SELECT id, slug, title, description, image, image_alt AS "imageAlt",
+const publicFields = `
+         id, slug, title, description, image, image_alt AS "imageAlt",
          start_at AS "startAt", end_at AS "endAt", time_zone AS "timeZone",
          public_location AS "publicLocation", (private_address IS NOT NULL) AS "hasPrivateAddress",
          price_minor AS "priceMinor", currency, capacity, sales_cutoff AS "salesCutoff",
-         cancelled, price_version::text AS "priceVersion", details,
+         cancelled, price_version::text AS "priceVersion", details`;
+
+const publicProjection = `
+  SELECT ${publicFields},
          CASE
            WHEN cancelled THEN 'cancelled'
            WHEN end_at <= $1 THEN 'past'
@@ -76,9 +79,9 @@ function publicEvent(row: PublicRow): PublicEvent {
   };
 }
 
-// Explicitly select public fields; fixture files may also contain private addresses.
+// Explicitly select public fields; the content file may also contain private addresses.
 function previewEvents(now: Date): PublicEvent[] {
-  return demoEvents.filter(event => event.published).map(event => publicEvent({
+  return catalog.filter(event => event.published).map(event => publicEvent({
     id: event.id,
     slug: event.slug,
     title: event.title,
@@ -125,4 +128,28 @@ export async function getPublicEvent(slug: string, now = new Date()): Promise<Pu
 
   const { rows: [row] } = await query<PublicRow>(`${publicProjection} WHERE published AND slug = $2`, [now, slug]);
   return row ? publicEvent(row) : null;
+}
+
+// Availability applies to the suggested events, even when the current event has ended.
+export async function listRelated(event: PublicEvent, now = new Date()): Promise<PublicEvent[]> {
+  if (event.priceVersion === "preview") {
+    return previewEvents(now)
+      .filter(other => other.id !== event.id && !other.cancelled &&
+        Date.parse(other.startAt) > now.getTime() && Date.parse(other.salesCutoff) > now.getTime())
+      .sort((a, b) => a.startAt.localeCompare(b.startAt) || a.id.localeCompare(b.id))
+      .slice(0, 2);
+  }
+  if (!hasEventDatabase()) return [];
+  const { rows } = await query<PublicRow>(`
+    SELECT ${publicFields}, 'open' AS status
+    FROM events
+    WHERE published AND NOT cancelled AND id <> $2 AND start_at > $1 AND sales_cutoff > $1
+      AND capacity > (
+        SELECT count(*) FROM bookings WHERE event_id = events.id AND (
+          state = 'confirmed' OR (state IN ${ACTIVE_STATES} AND hold_expires_at > $1)
+        )
+      )
+    ORDER BY start_at, id LIMIT 2
+  `, [now, event.id]);
+  return rows.map(publicEvent);
 }

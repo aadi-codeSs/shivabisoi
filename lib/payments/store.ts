@@ -93,7 +93,7 @@ function eventSaleError(event: EventRecord, now: number) {
   }
 }
 
-const ACTIVE_STATES = "('held', 'uncertain', 'failed', 'cancelled')";
+export const ACTIVE_STATES = "('held', 'uncertain', 'failed', 'cancelled')";
 
 async function inventory(session: DatabaseSession, eventId: string, exclude?: string) {
   const { rows: [counts] } = await session.query<{ confirmed: number; held: number }>(
@@ -316,7 +316,8 @@ export async function applyPayment(
     if (notification?.kind === "refund.failed") {
       await addAlert(session, current.id, "refund_failed", payment.id);
     }
-    if (current.amount !== payment.amount || current.currency !== payment.currency) {
+    if (current.amount !== payment.amount || current.currency !== payment.currency ||
+        (payment.status === "captured" && payment.captured !== true)) {
       await addAlert(session, current.id, "payment_mismatch", payment.id);
       if (payment.status === "captured" && !["confirmed", "review", "refunded"].includes(current.state)) {
         await session.query("UPDATE bookings SET state = 'uncertain', updated_at = NOW() WHERE id = $1", [current.id]);
@@ -367,7 +368,7 @@ export async function applyPayment(
     }
     if (attempt.refunded_amount > 0) await addAlert(session, current.id, "partial_refund", payment.id);
 
-    if (attempt.status === "captured" && payment.captured !== false) {
+    if (attempt.status === "captured" && payment.status === "captured") {
       if (current.winning_payment_id === payment.id) return;
       if (current.winning_payment_id || current.state === "refunded" || current.state === "review") {
         await addAlert(session, current.id, "additional_capture", payment.id);

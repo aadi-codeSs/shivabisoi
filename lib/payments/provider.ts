@@ -33,16 +33,24 @@ export class ProviderError extends Error {
 }
 
 export function paymentEnvironment(): Environment {
+  const keysPresent = Boolean(process.env.RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_SECRET);
   const mode = process.env.PAYMENT_MODE ??
-    (process.env.NODE_ENV === "production" ? "razorpay" : "simulator");
+    (process.env.NODE_ENV === "production" || keysPresent ? "razorpay" : "simulator");
   if (mode === "simulator" && process.env.NODE_ENV !== "production") return mode;
   if (mode !== "razorpay") throw new Error("Payment mode is unavailable");
 
   const key = process.env.RAZORPAY_KEY_ID ?? "";
-  if (!process.env.RAZORPAY_KEY_SECRET) throw new Error("Razorpay is not configured");
-  if (key.startsWith("rzp_test_")) return "razorpay:test";
-  if (key.startsWith("rzp_live_") && process.env.NODE_ENV === "production" &&
-      process.env.ALLOW_LIVE_PAYMENTS === "true") return "razorpay:live";
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key || !secret?.trim()) throw new Error("Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET on the server.");
+  if (secret !== secret.trim() || key !== key.trim()) throw new Error("Check Razorpay keys for extra spaces.");
+  if (process.env.RAZORPAY_WEBHOOK_SECRET === secret) throw new Error("Use a separate webhook secret.");
+  if (/^rzp_test_[a-zA-Z0-9]+$/.test(key)) return "razorpay:test";
+  if (/^rzp_live_[a-zA-Z0-9]+$/.test(key) && process.env.PAYMENT_MODE === "razorpay" &&
+      process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview" &&
+      process.env.ALLOW_LIVE_PAYMENTS === "true") {
+    if (!process.env.RAZORPAY_WEBHOOK_SECRET?.trim()) throw new Error("Set the live webhook secret.");
+    return "razorpay:live";
+  }
   throw new Error("Razorpay key is not permitted in this environment");
 }
 
@@ -72,6 +80,13 @@ async function providerRequest<T>(path: string, body?: unknown): Promise<T> {
   });
   if (!response.ok) throw new ProviderError(response.status);
   return response.json() as Promise<T>;
+}
+
+// Optional, read-only key check. Never create an order or return customer data.
+export async function checkTestConnection() {
+  if (paymentEnvironment() !== "razorpay:test") throw new Error("Remote checks require Test Mode.");
+  const result = await providerRequest<ProviderList<ProviderOrder>>("/orders?count=1");
+  if (!Array.isArray(result.items)) throw new Error("Unexpected response from Razorpay.");
 }
 
 export const createOrder = (receipt: string, amount: number, currency: string) =>

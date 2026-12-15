@@ -1,8 +1,9 @@
+import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { loadEnvConfig } from "@next/env";
 import { closeDatabase, query } from "../lib/db";
-import { eventSlugPattern } from "../lib/events";
+import { eventSlugPattern, parseSiteContent } from "../lib/content";
 import { importEvents, parseEvents } from "./events";
 import { migrateDatabase } from "./migrate";
 
@@ -16,7 +17,8 @@ async function loadEvents(file: string) {
   } catch {
     throw new Error("Event file is not valid JSON.");
   }
-  return parseEvents(input);
+  const siteFile = path.resolve(file) === path.resolve("site-content.json");
+  return parseEvents(siteFile ? parseSiteContent(input).events : input);
 }
 
 function csv(fields: (string | number | null)[]) {
@@ -106,6 +108,9 @@ async function showAlerts(slug?: string) {
 async function main() {
   const [command, value, output, ...extra] = process.argv.slice(2);
   if (extra.length || (output && command !== "export")) throw new Error("Unexpected arguments.");
+  const externalDatabase = Boolean(process.env.DATABASE_URL?.trim());
+  const production = process.env.NODE_ENV === "production";
+  const allowDemo = !production && (!externalDatabase || process.env.ALLOW_DEMO_DB === "1");
 
   if (command === "migrate" && !value) {
     await migrateDatabase();
@@ -114,7 +119,7 @@ async function main() {
   }
 
   if (command === "seed" && !value) {
-    if (process.env.NODE_ENV === "production" || (process.env.DATABASE_URL && process.env.ALLOW_DEMO_DB !== "1")) {
+    if (!allowDemo) {
       throw new Error("Demo events require a local database or an explicitly allowed non-production test database.");
     }
     const events = await loadEvents("fixtures/demo-events.json");
@@ -125,8 +130,15 @@ async function main() {
 
   if ((command === "import" || command === "validate") && value) {
     const events = await loadEvents(value);
-    if (process.env.NODE_ENV === "production" && events.some(({ id }) => id.toLowerCase().startsWith("demo-"))) {
-      throw new Error("Demo event IDs cannot be imported into production.");
+    if (!allowDemo && events.some(({ id }) => id.toLowerCase().startsWith("demo-"))) {
+      throw new Error("Use approved event IDs on this database. Demo data is restricted to local or explicitly enabled test databases.");
+    }
+    // A fresh checkout can validate content before its first migration. Never
+    // skip database checks for an actual import or a configured Postgres server.
+    const localStore = process.env.PGLITE_DATA_DIR || ".local/postgres";
+    if (command === "validate" && !externalDatabase && !production && !existsSync(path.join(localStore, "PG_VERSION"))) {
+      console.log(`Validated ${events.length} event(s) offline. Run npm run db:migrate to check against the database.`);
+      return;
     }
     await importEvents(events, command === "validate");
     console.log(command === "validate" ? `Validated ${events.length} event(s); no changes saved.` : `Imported ${events.length} event(s).`);

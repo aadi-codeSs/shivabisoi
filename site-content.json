@@ -1,0 +1,208 @@
+{
+  "host": {
+    "name": "Shiva.",
+    "wordmark": "Shiva.",
+    "headline": [
+      "COME",
+      "TOGETHER."
+    ],
+    "photos": [
+      {
+        "src": "/images/hero-1.webp",
+        "alt": ""
+      },
+      {
+        "src": "/images/hero-2.webp",
+        "alt": ""
+      },
+      {
+        "src": "/images/hero-3.webp",
+        "alt": ""
+      },
+      {
+        "src": "/images/hero-4.webp",
+        "alt": ""
+      },
+      {
+        "src": "/images/hero-5.webp",
+        "alt": ""
+      }
+    ],
+    "portrait": {
+      "src": "/images/portrait.webp",
+      "alt": "Portrait of event host Shiva."
+    },
+    "statement": [
+      "GOOD THINGS",
+      "HAPPEN IN PERSON."
+    ],
+    "bio": "I’m Shiva. I host small gatherings in Mumbai. I started them because some of my favourite evenings began with a song, a shared meal, or a conversation with someone I’d just met. I put a little structure around each gathering, then leave plenty of room for what happens in person.",
+    "characteristics": [
+      {
+        "title": "Small groups",
+        "description": "There’s time to speak to everyone, not just the people you arrived with."
+      },
+      {
+        "title": "An easy first hello",
+        "description": "A shared activity gives you something to talk about right away."
+      },
+      {
+        "title": "Time to linger",
+        "description": "There’s room between the planned moments to follow a good conversation."
+      },
+      {
+        "title": "A welcome for one",
+        "description": "Come on your own or with someone; no introductions are required."
+      }
+    ],
+    "supportEmail": "hello@shiva.example",
+    "socials": [],
+    "policies": {
+      "privacy": "We use your name and email to manage your booking and send your confirmation. The payment provider handles payment details; we don’t receive your card number. Email the host for a copy of your information or to ask us to delete it.",
+      "cancellation": "These listings are for demonstration only. No real payment is taken. Contact the host with questions about a test booking."
+    },
+    "extendedBio": ""
+  },
+  "labels": {
+    "siteTitle": "Gatherings in Mumbai",
+    "siteDescription": "Find an event and book a place at a small gathering in Mumbai hosted by {name}",
+    "menu": "Menu",
+    "about": "About",
+    "events": "Events",
+    "contact": "Contact",
+    "viewEvents": "View events",
+    "readMore": "Read more",
+    "showLess": "Show less",
+    "expectations": "What to expect",
+    "upcoming": "Upcoming events",
+    "noEvents": "New dates will be announced here.",
+    "preview": "Sample events · Bookings are not open.",
+    "related": "You can also sign up for",
+    "home": "home",
+    "siteNavigation": "Site navigation",
+    "notFound": "Event not found",
+    "eventPreview": "Event preview",
+    "viewEvent": "View event",
+    "soldOut": "Sold out",
+    "hostedBy": "Hosted by",
+    "addressNote": "Exact address sent after booking",
+    "contactHost": "Contact the host",
+    "privacy": "Privacy",
+    "cancellation": "Cancellation terms",
+    "name": "Name",
+    "email": "Email",
+    "pay": "Pay",
+    "priceNote": "per person · One place",
+    "emailHelp": "We'll email your booking code here.",
+    "previewHelp": "Preview only. No details are saved or payments taken.",
+    "viewUpcoming": "View upcoming events",
+    "closed": "Registration closed",
+    "cancelled": "Event cancelled",
+    "past": "This event has ended",
+    "invalidEmail": "Enter an email address for your confirmation.",
+    "missingName": "Enter your name.",
+    "longName": "Enter a name of 100 characters or fewer.",
+    "opening": "Opening payment…",
+    "checkStatus": "Check status",
+    "resume": "Resume payment",
+    "retry": "Try again",
+    "held": "Your checkout is ready to resume.",
+    "paymentFailed": "Payment failed. Please try again.",
+    "paymentCancelled": "Payment cancelled. Your place isn't confirmed.",
+    "expired": "Your hold has expired. Check availability to start again.",
+    "unavailable": "Payment checkout is unavailable. Please try again.",
+    "checkoutLoadError": "Payment checkout couldn’t load. Please try again.",
+    "checkoutOpenError": "We couldn’t open checkout. Please try again.",
+    "statusError": "We couldn’t check your booking status. Please check again before paying.",
+    "recheckError": "We couldn’t check your booking status. Try again or contact the host.",
+    "priceChanged": "The price has changed. Review the new total and tap Pay again to continue.",
+    "temporarilyHeld": "All places are being booked. Check again shortly.",
+    "uncertain": "We're checking your payment. Please don't pay again.",
+    "review": "We received your payment. Please contact us with this reference.",
+    "refunded": "This booking has been refunded.",
+    "reference": "Reference",
+    "confirmed": "You're on the list.",
+    "emailSent": "Your confirmation email has been sent.",
+    "emailDelayed": "Your place is confirmed. Save this code while we retry your email.",
+    "guest": "Guest",
+    "event": "Event",
+    "when": "When",
+    "venue": "Venue",
+    "totalPaid": "Total paid",
+    "onePlace": "One place",
+    "copyCode": "Copy code",
+    "copied": "Copied",
+    "copyFallback": "Select the code to copy it.",
+    "doorInstruction": "Show this code at the door."
+  },
+  "confirmationEmail": {
+    "subject": "You're booked for {event}",
+    "greeting": "Hi {guest},",
+    "message": "You're on the list for {event}.",
+    "paid": "One place · {amount} paid",
+    "code": "Booking code: {code}",
+    "support": "Contact: {email}"
+  },
+  "events": [
+    {
+      "id": "demo-listening-room",
+      "slug": "the-listening-room",
+      "title": "The Listening Room",
+      "description": "Bring one song you love. We'll listen together and hear the story behind each choice.",
+      "image": "/images/listening-room.webp",
+      "imageAlt": "A turntable and records in a softly lit room",
+      "startAt": "2027-02-20T19:00:00+05:30",
+      "endAt": "2027-02-20T21:00:00+05:30",
+      "timeZone": "Asia/Kolkata",
+      "publicLocation": "Studio One, Bandra West, Mumbai",
+      "privateAddress": "Studio One, 14 Fig Lane, Bandra West, Mumbai (fictional demo address)",
+      "priceMinor": 150000,
+      "currency": "INR",
+      "capacity": 18,
+      "salesCutoff": "2027-02-20T17:00:00+05:30",
+      "published": true,
+      "cancelled": false,
+      "details": null
+    },
+    {
+      "id": "demo-long-table",
+      "slug": "the-long-table",
+      "title": "The Long Table",
+      "description": "Take a seat at one shared table for a relaxed vegetarian dinner and an evening of conversation.",
+      "image": "/images/long-table.webp",
+      "imageAlt": "Candles and place settings along a dinner table",
+      "startAt": "2027-03-06T19:00:00+05:30",
+      "endAt": "2027-03-06T21:30:00+05:30",
+      "timeZone": "Asia/Kolkata",
+      "publicLocation": "The Verandah, Colaba, Mumbai",
+      "priceMinor": 240000,
+      "currency": "INR",
+      "capacity": 16,
+      "salesCutoff": "2027-03-05T19:00:00+05:30",
+      "published": true,
+      "cancelled": false,
+      "details": "Vegetarian dinner is included.",
+      "privateAddress": null
+    },
+    {
+      "id": "demo-sunday-studio",
+      "slug": "sunday-studio",
+      "title": "Sunday Studio",
+      "description": "Spend a morning shaping a small clay vessel by hand. No previous experience needed.",
+      "image": "/images/sunday-studio.webp",
+      "imageAlt": "Clay vessels and pottery tools on a sunlit studio worktable",
+      "startAt": "2027-03-14T10:30:00+05:30",
+      "endAt": "2027-03-14T12:30:00+05:30",
+      "timeZone": "Asia/Kolkata",
+      "publicLocation": "Clay House, Kala Ghoda, Mumbai",
+      "priceMinor": 110000,
+      "currency": "INR",
+      "capacity": 14,
+      "salesCutoff": "2027-03-13T18:00:00+05:30",
+      "published": true,
+      "cancelled": false,
+      "details": "Clay and tools are provided.",
+      "privateAddress": null
+    }
+  ]
+}

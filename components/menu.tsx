@@ -2,7 +2,9 @@
 
 import {useEffect, useRef, useState} from 'react'
 
-export function Menu() {
+type MenuProps = {menu: string; navigation: string; links: Record<string, string>}
+
+export function Menu({menu, navigation, links}: MenuProps) {
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -32,13 +34,13 @@ export function Menu() {
   return (
     <div className="menu" ref={container}>
       <button ref={toggle} className="menu-toggle" type="button" aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}>
-        Menu
+        {menu}
       </button>
-      <nav id="site-navigation" aria-label="Site navigation" hidden={!open}>
-        {['About', 'Events', 'Contact'].map(label => (
-          <a key={label} href={`/#${label.toLowerCase()}`} onClick={() => {
+      <nav id="site-navigation" aria-label={navigation} hidden={!open}>
+        {Object.entries(links).map(([id, label]) => (
+          <a key={id} href={`/#${id}`} onClick={() => {
             setOpen(false)
-            document.getElementById(label.toLowerCase())?.focus({preventScroll: true})
+            document.getElementById(id)?.focus({preventScroll: true})
           }}>{label}</a>
         ))}
       </nav>

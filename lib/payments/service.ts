@@ -210,9 +210,20 @@ export async function verifyCheckout(
       !verifySignature(`${booking.provider_order_id}|${paymentId}`, signature, process.env.RAZORPAY_KEY_SECRET)) {
     throw new CheckoutError("verification_failed", "Could not verify this payment.", 400);
   }
+  // The signature proves the attempt exists, not that it was captured. Keep
+  // its ID pending across refreshes if the payment API times out or lags.
+  await applyPayment(booking, environment, {
+    id: paymentId, order_id: orderId, amount: booking.amount, currency: booking.currency,
+    status: "created", captured: false, amount_refunded: 0,
+  });
   let payment: ProviderPayment;
   try {
     payment = await fetchPayment(paymentId);
+    if (payment.id !== paymentId || payment.order_id !== booking.provider_order_id) {
+      await addAlert(db, booking.id, "payment_mismatch", paymentId);
+      await markChecking(booking);
+      return getCurrent(sessionDigest, slug, false);
+    }
   } catch {
     await markChecking(booking);
     return getCurrent(sessionDigest, slug, false);
@@ -252,7 +263,7 @@ function simulatedPayment(
 }
 
 export function requireSimulator() {
-  if (process.env.NODE_ENV === "production" || (process.env.PAYMENT_MODE ?? "simulator") !== "simulator") {
+  if (process.env.NODE_ENV === "production" || paymentEnvironment() !== "simulator") {
     throw new CheckoutError("not_found", "Not found.", 404);
   }
 }
@@ -307,9 +318,18 @@ export async function processWebhook(eventId: string, payload: Record<string, un
     const paymentId = paymentData.id ?? refund.payment_id;
     let payments: ProviderPayment[];
     if (typeof paymentId === "string") {
-      payments = [await fetchPayment(paymentId)];
+      const fetched = await fetchPayment(paymentId);
+      if (fetched.id !== paymentId ||
+          (paymentData.order_id && fetched.order_id !== paymentData.order_id) ||
+          (orderData.id && fetched.order_id !== orderData.id)) {
+        throw new CheckoutError("verification_failed", "Webhook payment does not match.", 400);
+      }
+      payments = [fetched];
     } else if (typeof orderData.id === "string") {
       payments = await fetchOrderPayments(orderData.id);
+      if (payments.some(payment => payment.order_id !== orderData.id)) {
+        throw new CheckoutError("verification_failed", "Webhook order does not match.", 400);
+      }
     } else {
       throw new CheckoutError("invalid_request", "Webhook payment is missing.", 400);
     }
@@ -318,7 +338,7 @@ export async function processWebhook(eventId: string, payload: Record<string, un
       let booking = await orderBooking(orderId);
       if (!booking && typeof orderId === "string") {
         const order = await fetchOrder(orderId);
-        if (/^[a-f\d-]{36}$/i.test(order.receipt)) {
+        if (order.id === orderId && /^[a-f\d-]{36}$/i.test(order.receipt)) {
           const pending = await bookingById(order.receipt);
           if (pending?.provider_environment === environment && pending.provider_order_started_at) {
             booking = await attachOrder(pending, order);

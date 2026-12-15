@@ -3,9 +3,9 @@ import {Masthead} from '@/components/masthead'
 import {Photo} from '@/components/photo'
 import {Policy} from '@/components/policy'
 import {MoreBiography} from '@/components/host-bio'
-import {formatEventDay, formatEventTime, formatMoney} from '@/lib/event-format'
+import {EventList} from '@/components/event-list'
 import {listUpcoming} from '@/lib/events'
-import {host} from '@/lib/host'
+import {host, labels} from '@/lib/host'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +24,7 @@ export default async function Home() {
           <h1 id="opening-title">{host.headline.map(line => (
             <span key={line}><span>{line}</span></span>
           ))}</h1>
-          <a className="events-jump" href="/#events">View events</a>
+          <a className="events-jump" href="/#events">{labels.viewEvents}</a>
         </div>
       </section>
 
@@ -40,12 +40,12 @@ export default async function Home() {
         <div className="about-bio">
           <h2 id="host-heading">{host.name}</h2>
           <p>{host.bio}</p>
-          {host.extendedBio && <MoreBiography content={host.extendedBio} />}
+          {host.extendedBio && <MoreBiography content={host.extendedBio} more={labels.readMore} less={labels.showLess} />}
         </div>
       </section>
 
       <section className="expectations page-gutters" aria-labelledby="expectations-title">
-        <h2 id="expectations-title" className="eyebrow">What to expect</h2>
+        <h2 id="expectations-title" className="eyebrow">{labels.expectations}</h2>
         <div className="characteristics">
           {host.characteristics.map(item => (
             <div className="characteristic" key={item.title}>
@@ -57,33 +57,18 @@ export default async function Home() {
       </section>
 
       <section className="events page-gutters" id="events" tabIndex={-1} aria-labelledby="events-heading">
-        <h2 id="events-heading">Upcoming events</h2>
+        <h2 id="events-heading">{labels.upcoming}</h2>
         {events[0]?.priceVersion === 'preview' && (
-          <p className="preview-note">Sample events · Bookings are not open.</p>
+          <p className="preview-note">{labels.preview}</p>
         )}
         {events.length ? (
-          <div className="event-list">
-            {events.map(event => (
-              <article key={event.id}>
-                <a className="event-card" href={`/${event.slug}`} aria-label={`View event: ${event.title}`}>
-                  {event.image && <div className="card-cover"><Photo src={event.image} alt={event.imageAlt ?? ''} width={640} height={480} /></div>}
-                  <h3>{event.title}</h3>
-                  <time dateTime={event.startAt}>{formatEventDay(event.startAt, event.timeZone, true)} · {formatEventTime(event)}</time>
-                  <p>{event.publicLocation}</p>
-                  <div className="card-bottom">
-                    <span>{formatMoney(event.priceMinor, event.currency)}{event.status === 'sold-out' && <span className="sold-out"> · Sold out</span>}</span>
-                    <span className="card-link">View event <span aria-hidden="true">↗</span></span>
-                  </div>
-                </a>
-              </article>
-            ))}
-          </div>
-        ) : <p>New dates will be announced here.</p>}
+          <EventList events={events} />
+        ) : <p>{labels.noEvents}</p>}
       </section>
 
       <footer className="site-footer page-gutters" id="contact" role="contentinfo" tabIndex={-1}>
         <div className="footer-contact">
-          <a className="wordmark" href="/" aria-label={`${host.name}, home`}>{host.wordmark}</a>
+          <a className="wordmark" href="/" aria-label={`${host.name}, ${labels.home}`}>{host.wordmark}</a>
           <a href={`mailto:${host.supportEmail}`}>{host.supportEmail}</a>
           {host.socials.map(({label, url}) => <a key={label} href={url}>{label}</a>)}
         </div>

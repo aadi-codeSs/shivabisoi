@@ -123,7 +123,7 @@ test('past and cancelled events stay readable, drafts and unknown slugs return 4
     await expect(page.getByText(status, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /upcoming events/i })).toBeVisible();
-    await expect(page.locator('main img')).toHaveCount(0);
+    await expect(page.locator('.event-cover')).toHaveCount(0);
   }
   for (const slug of ['draft-test', 'not-an-event']) {
     const response = await page.goto('/' + slug);

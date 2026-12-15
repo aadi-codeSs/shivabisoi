@@ -3,8 +3,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
 import type {FormEvent} from 'react'
 import type {PublicEvent} from '@/lib/events'
+import type {SiteLabels} from '@/lib/content'
 import {formatEventDay, formatEventTime, formatMoney} from '@/lib/event-format'
-import {host} from '@/lib/host'
 
 type Guest = {name: string; email: string}
 type Confirmation = {
@@ -55,14 +55,6 @@ type RazorpayWindow = Window & {Razorpay?: new(options: ProviderOptions) => Razo
 type Simulation = 'capture' | 'fail' | 'delay' | 'dismiss'
 type BookingState = BookingSnapshot['state']
 
-const blockedMessage = {
-  'sold-out': 'Sold out',
-  closed: 'Registration closed',
-  cancelled: 'Event cancelled',
-  past: 'This event has ended',
-}
-
-const invalidEmail = 'Enter an email address for your confirmation.'
 let providerLoading: Promise<void> | undefined
 
 function loadProvider() {
@@ -102,17 +94,19 @@ async function post(path: string, body: object) {
   return {ok: response.ok, data: await response.json()}
 }
 
-function issueForState(state: BookingSnapshot['state']) {
+function issueForState(state: BookingState, labels: SiteLabels) {
   switch (state) {
-    case 'held': return 'Your checkout is ready to resume.'
-    case 'failed': return 'Payment failed. Please try again.'
-    case 'cancelled': return "Payment cancelled. Your place isn't confirmed."
-    case 'expired': return 'Your hold has expired. Check availability to start again.'
+    case 'held': return labels.held
+    case 'failed': return labels.paymentFailed
+    case 'cancelled': return labels.paymentCancelled
+    case 'expired': return labels.expired
     default: return ''
   }
 }
 
-function ConfirmationDetails({confirmation}: {confirmation: Confirmation}) {
+type ConfirmationProps = {confirmation: Confirmation; host: {supportEmail: string}; labels: SiteLabels}
+
+function ConfirmationDetails({confirmation, host, labels}: ConfirmationProps) {
   const [copyStatus, setCopyStatus] = useState('')
   const time = {
     startAt: confirmation.date, endAt: confirmation.endDate ?? confirmation.date, timeZone: confirmation.timeZone,
@@ -121,31 +115,29 @@ function ConfirmationDetails({confirmation}: {confirmation: Confirmation}) {
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(confirmation.code)
-      setCopyStatus('Copied')
+      setCopyStatus(labels.copied)
     } catch {
-      setCopyStatus('Select the code to copy it.')
+      setCopyStatus(labels.copyFallback)
     }
   }
 
   return (
     <section aria-labelledby="confirmation-title" className="booking-panel confirmation">
-      <h2 id="confirmation-title">You&apos;re on the list.</h2>
-      <p role="status">{confirmation.emailStatus === 'sent'
-        ? 'Your confirmation email has been sent.'
-        : 'Your place is confirmed. Save this code while we retry your email.'}</p>
+      <h2 id="confirmation-title">{labels.confirmed}</h2>
+      <p role="status">{confirmation.emailStatus === 'sent' ? labels.emailSent : labels.emailDelayed}</p>
       <dl className="confirmation-facts">
-        <div><dt>Guest</dt><dd>{confirmation.name}</dd></div>
-        <div><dt>Event</dt><dd>{confirmation.title}</dd></div>
-        <div><dt>When</dt><dd>{formatEventDay(time.startAt, time.timeZone)} · {formatEventTime(time)}</dd></div>
-        <div><dt>Venue</dt><dd>{confirmation.venue}</dd></div>
-        <div><dt>Total paid</dt><dd>{formatMoney(confirmation.amount, confirmation.currency)} · One place</dd></div>
+        <div><dt>{labels.guest}</dt><dd>{confirmation.name}</dd></div>
+        <div><dt>{labels.event}</dt><dd>{confirmation.title}</dd></div>
+        <div><dt>{labels.when}</dt><dd>{formatEventDay(time.startAt, time.timeZone)} · {formatEventTime(time)}</dd></div>
+        <div><dt>{labels.venue}</dt><dd>{confirmation.venue}</dd></div>
+        <div><dt>{labels.totalPaid}</dt><dd>{formatMoney(confirmation.amount, confirmation.currency)} · {labels.onePlace}</dd></div>
       </dl>
       <div className="booking-code">
         <code>{confirmation.code}</code>
-        <button type="button" className="text-button" onClick={copyCode}>Copy code</button>
+        <button type="button" className="text-button" onClick={copyCode}>{labels.copyCode}</button>
       </div>
       <span role="status" className="copy-status">{copyStatus}</span>
-      <p>Show this code at the door.</p>
+      <p>{labels.doorInstruction}</p>
       <a className="text-link" href={`mailto:${host.supportEmail}`}>{host.supportEmail}</a>
     </section>
   )
@@ -173,7 +165,14 @@ function Simulator({order, act, busy}: {order: CheckoutOrder; act: (outcome: Sim
   )
 }
 
-export function BookingForm({event, preview = false}: {event: PublicEvent; preview?: boolean}) {
+type BookingFormProps = {
+  event: PublicEvent
+  preview?: boolean
+  host: {name: string; supportEmail: string}
+  labels: SiteLabels
+}
+
+export function BookingForm({event, host, labels, preview = false}: BookingFormProps) {
   const {slug} = event
   const [guest, setGuest] = useState<Guest>({name: '', email: ''})
   const [price, setPrice] = useState<CheckoutPrice>({version: event.priceVersion, amount: event.priceMinor, currency: event.currency})
@@ -226,10 +225,10 @@ export function BookingForm({event, preview = false}: {event: PublicEvent; previ
     if (preview) return
     initialStatus.current ??= refresh()
     void initialStatus.current.then(state => {
-      if (!state && mounted.current) setNotice('We couldn’t check your booking status. Please check again before paying.')
+      if (!state && mounted.current) setNotice(labels.statusError)
     })
     return () => { mounted.current = false }
-  }, [preview, refresh])
+  }, [preview, refresh, labels.statusError])
 
   useEffect(() => {
     if (snapshot.state !== 'uncertain') return
@@ -260,7 +259,7 @@ export function BookingForm({event, preview = false}: {event: PublicEvent; previ
 
   async function checkStatus() {
     setNotice('')
-    if (!await refresh()) setNotice('We couldn’t check your booking status. Try again or contact the host.')
+    if (!await refresh()) setNotice(labels.recheckError)
   }
 
   async function settle(path: string, input: object, reference: string) {
@@ -308,10 +307,20 @@ export function BookingForm({event, preview = false}: {event: PublicEvent; previ
       prefill: {name: order.name, email: order.email},
       theme: {color: '#2457CE'},
       retry: {enabled: false},
-      handler: success => result('/api/payments/verify', {
-        paymentId: success.razorpay_payment_id,
-        signature: success.razorpay_signature,
-      }),
+      handler: success => {
+        if (success.razorpay_order_id !== order.orderId) {
+          // Recover only from the server's record of the original order.
+          if (returned) return
+          returned = true
+          setSnapshot({state: 'uncertain', reference: order.bookingReference})
+          finish()
+          return
+        }
+        result('/api/payments/verify', {
+          paymentId: success.razorpay_payment_id,
+          signature: success.razorpay_signature,
+        })
+      },
       modal: {ondismiss: () => result('/api/payments/status', {action: 'dismiss'})},
     })
     checkout.on('payment.failed', () => {
@@ -332,17 +341,19 @@ export function BookingForm({event, preview = false}: {event: PublicEvent; previ
     if (data.code === 'price_changed' && data.priceVersion && data.amount !== undefined && data.currency) {
       setPrice({version: data.priceVersion, amount: data.amount, currency: data.currency})
       request.current = undefined
-      setNotice('The price has changed. Review the new total and tap Pay again to continue.')
+      setNotice(labels.priceChanged)
     } else if (data.code && Object.hasOwn(unavailable, data.code)) {
       setAvailability(unavailable[data.code as keyof typeof unavailable])
     } else if (data.code === 'uncertain' || data.code === 'existing_booking') {
       if (!await refresh()) setSnapshot({state: 'uncertain'})
     } else if (data.code === 'invalid_email') {
-      showErrors({email: invalidEmail})
+      showErrors({email: labels.invalidEmail})
     } else if (data.code === 'invalid_name') {
-      showErrors({name: data.error ?? 'Enter a name of 100 characters or fewer.'})
+      showErrors({name: labels.longName})
+    } else if (data.code === 'temporarily_held') {
+      setNotice(labels.temporarilyHeld)
     } else {
-      setNotice(data.error ?? 'Payment checkout is unavailable. Please try again.')
+      setNotice(data.error ?? labels.unavailable)
     }
   }
 
@@ -353,9 +364,9 @@ export function BookingForm({event, preview = false}: {event: PublicEvent; previ
     const name = guest.name.trim()
     const email = guest.email.trim()
     const nextErrors: Partial<Guest> = {}
-    if (!name) nextErrors.name = 'Enter your name.'
-    else if ([...name].length > 100) nextErrors.name = 'Enter a name of 100 characters or fewer.'
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = invalidEmail
+    if (!name) nextErrors.name = labels.missingName
+    else if ([...name].length > 100) nextErrors.name = labels.longName
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = labels.invalidEmail
     showErrors(nextErrors)
     if (nextErrors.name || nextErrors.email) return
 
@@ -386,24 +397,21 @@ export function BookingForm({event, preview = false}: {event: PublicEvent; previ
       }
     } catch {
       await refresh()
-      setNotice(order ? 'Payment checkout couldn’t load. Please try again.' : 'We couldn’t open checkout. Please try again.')
+      setNotice(order ? labels.checkoutLoadError : labels.checkoutOpenError)
       finish()
     }
   }
 
-  if (snapshot.state === 'confirmed' && snapshot.confirmation) return <ConfirmationDetails confirmation={snapshot.confirmation} />
+  if (snapshot.state === 'confirmed' && snapshot.confirmation) {
+    return <ConfirmationDetails host={host} labels={labels} confirmation={snapshot.confirmation} />
+  }
 
   if (snapshot.state === 'uncertain' || snapshot.state === 'review' || snapshot.state === 'refunded') {
-    const message = {
-      uncertain: "We're checking your payment. Please don't pay again.",
-      review: 'We received your payment. Please contact us with this reference.',
-      refunded: 'This booking has been refunded.',
-    }[snapshot.state]
     return (
       <section className="booking-panel" aria-live="polite">
-        <h2>{message}</h2>
-        {snapshot.reference && <p>Reference: <code>{snapshot.reference}</code></p>}
-        {snapshot.state === 'uncertain' && pollComplete && <button className="text-button" type="button" onClick={checkStatus}>Check status</button>}
+        <h2>{labels[snapshot.state]}</h2>
+        {snapshot.reference && <p>{labels.reference}: <code>{snapshot.reference}</code></p>}
+        {snapshot.state === 'uncertain' && pollComplete && <button className="text-button" type="button" onClick={checkStatus}>{labels.checkStatus}</button>}
         {notice && <p className="notice">{notice}</p>}
         {snapshot.state !== 'uncertain' || pollComplete ? <p><a href={`mailto:${host.supportEmail}`}>{host.supportEmail}</a></p> : null}
       </section>
@@ -412,37 +420,37 @@ export function BookingForm({event, preview = false}: {event: PublicEvent; previ
 
   if (!preview && availability !== 'open') return (
     <section className="booking-panel" aria-live="polite">
-      <p className="event-price">{formatMoney(price.amount, price.currency)} <span>per person · One place</span></p>
-      <h2>{blockedMessage[availability]}</h2>
-      <a className="text-link" href="/#events">View upcoming events <span aria-hidden="true">↗</span></a>
-      {notice && <p>{notice} <button className="text-button" type="button" onClick={checkStatus}>Check status</button></p>}
+      <p className="event-price">{formatMoney(price.amount, price.currency)} <span>{labels.priceNote}</span></p>
+      <h2>{availability === 'sold-out' ? labels.soldOut : labels[availability]}</h2>
+      <a className="text-link" href="/#events">{labels.viewUpcoming} <span aria-hidden="true">↗</span></a>
+      {notice && <p>{notice} <button className="text-button" type="button" onClick={checkStatus}>{labels.checkStatus}</button></p>}
     </section>
   )
 
   const total = formatMoney(price.amount, price.currency)
   const retry = snapshot.state === 'failed' || snapshot.state === 'cancelled' || snapshot.state === 'held'
-  const actionText = snapshot.state === 'failed' ? `Try again · ${total}` : retry ? `Resume payment · ${total}` : `Pay ${total}`
+  const retryLabel = snapshot.state === 'failed' ? labels.retry : labels.resume
+  const actionText = retry ? `${retryLabel} · ${total}` : `${labels.pay} ${total}`
+  const message = notice || issueForState(snapshot.state, labels)
 
   return (
     <div className="booking-panel">
-      <p className="event-price">{total} <span>per person · One place</span></p>
+      <p className="event-price">{total} <span>{labels.priceNote}</span></p>
       <form className="booking-form" onSubmit={submit} noValidate>
         <div className="field">
-          <label htmlFor="guest-name">Name</label>
+          <label htmlFor="guest-name">{labels.name}</label>
           <input disabled={preview} id="guest-name" ref={nameInput} name="name" autoComplete="name" required aria-invalid={!!errors.name} aria-describedby={errors.name ? 'name-error' : undefined} value={guest.name} onChange={e => setGuest({...guest, name: e.target.value})} />
           {errors.name && <p className="field-error" id="name-error" role="alert">{errors.name}</p>}
         </div>
         <div className="field">
-          <label htmlFor="guest-email">Email</label>
+          <label htmlFor="guest-email">{labels.email}</label>
           <input disabled={preview} id="guest-email" ref={emailInput} type="email" name="email" autoComplete="email" required aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-error email-help' : 'email-help'} value={guest.email} onChange={e => setGuest({...guest, email: e.target.value})} />
           {errors.email && <p className="field-error" id="email-error" role="alert">{errors.email}</p>}
-          <p id="email-help" className="email-help">{preview
-            ? 'Preview only. No details are saved or payments taken.'
-            : "We'll email your booking code here."}</p>
+          <p id="email-help" className="email-help">{preview ? labels.previewHelp : labels.emailHelp}</p>
         </div>
-        {(notice || issueForState(snapshot.state)) && <p className="notice" role="status">{notice || issueForState(snapshot.state)}</p>}
-        <button className="pay-button" ref={payButton} type="submit" disabled={preview || !ready || busy || !!simulator}>{busy ? 'Opening payment…' : actionText}</button>
-        {!ready && notice && <button className="text-button" type="button" onClick={checkStatus}>Check status</button>}
+        {message && <p className="notice" role="status">{message}</p>}
+        <button className="pay-button" ref={payButton} type="submit" disabled={preview || !ready || busy || !!simulator}>{busy ? labels.opening : actionText}</button>
+        {!ready && notice && <button className="text-button" type="button" onClick={checkStatus}>{labels.checkStatus}</button>}
       </form>
       {simulator && <Simulator order={simulator} act={simulate} busy={busy} />}
     </div>

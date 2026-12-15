@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/event-format";
-import { host } from "@/lib/host";
+import { confirmationEmail, host, labels } from "@/lib/host";
 import { paymentEnvironment } from "./provider";
 import { addAlert } from "./store";
 
@@ -60,14 +60,14 @@ function confirmationText(mail: ConfirmationMail) {
   const amount = formatMoney(mail.amount, mail.currency);
   const venue = [mail.public_location, mail.private_address].filter(Boolean).join(" · ");
   return [
-    `Hi ${mail.name},`,
-    `You're on the list for ${mail.title}.`,
+    confirmationEmail.greeting.replaceAll("{guest}", () => mail.name),
+    confirmationEmail.message.replaceAll("{event}", () => mail.title),
     dates.formatRange(new Date(mail.start_at), new Date(mail.end_at)) + ` (${mail.time_zone})`,
     venue,
-    `One place · ${amount} paid`,
-    `Booking code: ${mail.code}`,
-    "Show this code at the door.",
-    `Contact: ${process.env.BOOKING_SUPPORT_EMAIL ?? host.supportEmail}`,
+    confirmationEmail.paid.replaceAll("{amount}", () => amount),
+    confirmationEmail.code.replaceAll("{code}", () => mail.code),
+    labels.doorInstruction,
+    confirmationEmail.support.replaceAll("{email}", () => process.env.BOOKING_SUPPORT_EMAIL || host.supportEmail),
   ].join("\n\n");
 }
 
@@ -99,10 +99,11 @@ export async function deliverConfirmations(bookingId?: string) {
   );
 
   const results = await Promise.all(jobs.map(async (job) => {
-    const supportAddress = process.env.BOOKING_SUPPORT_EMAIL ?? host.supportEmail;
+    const supportAddress = process.env.BOOKING_SUPPORT_EMAIL || host.supportEmail;
     const supportConfigured = environment === "simulator" || !supportAddress.endsWith(".example");
     const sent = supportConfigured && await sendEmail(
-      job.email, `You're booked for ${job.title}`, confirmationText(job), `confirmation/${job.booking_id}`,
+      job.email, confirmationEmail.subject.replaceAll("{event}", () => job.title),
+      confirmationText(job), `confirmation/${job.booking_id}`,
     );
     if (sent) {
       await db.query(
