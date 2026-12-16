@@ -68,7 +68,9 @@ function parseHost(value: unknown) {
   })
   return {
     ...fields,
-    headline: lines('headline'),
+    headline: typeof data.headline === 'string'
+      ? [text(data.headline, 'host.headline')]
+      : lines('headline'),
     statement: lines('statement'),
     extendedBio: text(data.extendedBio ?? '', 'host.extendedBio', true),
     photos: list(data.photos, 'host.photos', 5).map((item, i) => photo(item, `host.photos[${i}]`, true)),

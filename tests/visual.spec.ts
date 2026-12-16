@@ -62,8 +62,8 @@ test('A14 · opening typography, cold mobile images and editorial grid', async (
 
       if (size.headline) withinPixel(layout.headline, size.headline);
       if (size.statement) withinPixel(layout.statement, size.statement);
-      expect(layout.lines).toHaveLength(2);
-      withinPixel(layout.lines[1].top - layout.lines[0].top, layout.headline * 1.1);
+      expect(layout.lines).toHaveLength(1);
+      withinPixel(layout.lines[0].height, layout.headline * 1.1);
       for (const line of layout.lines) {
         expect(line.height).toBeLessThanOrEqual(layout.headline * 1.1 + 1);
         expect(line.overflow).toBeLessThanOrEqual(1);

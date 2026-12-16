@@ -225,6 +225,7 @@ img { display: block; max-width: 100%; filter: grayscale(1); }
   text-wrap: balance;
 }
 .characteristic p, .event-card { overflow-wrap: anywhere; }
+.about-bio p, .characteristic p { white-space: pre-line; }
 .events { padding-block: 72px 120px; }
 .events h2 { font-size: 3.25rem; margin-bottom: 56px; }
 .events h2:has(+ .preview-note) { margin-bottom: 12px; }
